@@ -21,7 +21,13 @@ def controllo_categorie(conn):
         print(f" - {categoria[0]}")
 
 def input_nuova_categoria(conn):
-    nome_categoria = input("Immettere il nome della categoria: ").strip()
+    while True:
+        nome_categoria = input("Immettere il nome della categoria: ").strip()
+        if not nome_categoria:
+            print("Inserire un nome valido")
+            continue
+        else:
+            break
     controllo_esistenza = conn.execute(f"SELECT Categoria FROM Categorie WHERE Categoria = '{nome_categoria}'").fetchone()
     if controllo_esistenza is None:
         conn.execute(f"INSERT INTO Categorie (Categoria) VALUES ('{nome_categoria}')")
@@ -31,30 +37,72 @@ def input_nuova_categoria(conn):
         print("Categoria già esistente")
 
 def aggiungi_budget(conn):
-    mese_buget = input("Immettere il mese del budget (formato MM): ")
+    while True:
+        mese_buget = input("Immettere il mese del budget (formato MM): ").strip()
+        if mese_buget in ['01','02','03','04','05','06','07','08','09','10','11','12']:
+            break
+        else: print("Mese non valido. Inserire un valore tra 01 e 12.")
     anno_budget = input("Immettere l'anno del budget (formato YYYY): ")
-    spendibile_budget = input("Immettere la cifra spendibile: ")
+    while True:
+        spendibile_budget = input("Immettere la cifra spendibile: ").strip()
+
+        if not spendibile_budget:
+            print("Inserire un importo")
+            continue
+
+        try:
+            importo = float(spendibile_budget.replace(",", "."))
+        except ValueError:
+            print("Importo non valido")
+            continue
+
+        if importo <= 0:
+            print("L'importo deve essere maggiore di zero")
+            continue
+
+        break
     nome_categoria = input("Immettere il nome della categoria: ").strip()
     id_categoria = conn.execute(f"SELECT Id FROM Categorie WHERE Categoria = '{nome_categoria}'").fetchone()
     if id_categoria is not None:
-        conn.execute(f"INSERT INTO Budget (Mese, Anno, Spendibile, Id_Categoria) VALUES ('{mese_buget}', '{anno_budget}', {spendibile_budget}, {id_categoria[0]}) ON CONFLICT(Mese, Anno, Id_Categoria) DO UPDATE SET Spendibile = excluded.Spendibile")
+        conn.execute(f"INSERT INTO Budget (Mese, Anno, Spendibile, Id_Categoria) VALUES ('{mese_buget}', '{anno_budget}', {importo}, {id_categoria[0]}) ON CONFLICT(Mese, Anno, Id_Categoria) DO UPDATE SET Spendibile = excluded.Spendibile")
         conn.commit()
     else : print("Categoria non esistente")
 
 def modifica_budget(conn):
-    mese_buget = input("Immettere il mese del budget (formato MM): ")
+    while True:
+        mese_buget = input("Immettere il mese del budget (formato MM): ").strip()
+        if mese_buget in ['01','02','03','04','05','06','07','08','09','10','11','12']:
+            break
+        else: print("Mese non valido. Inserire un valore tra 01 e 12.")
     anno_budget = input("Immettere l'anno del budget (formato YYYY): ")
-    nuovo_budget = input("Immettere la cifra spendibile: ")
+    while True:
+        nuovo_budget = input("Immettere la cifra spendibile: ").strip()
+        if not nuovo_budget:
+            print("Inserire un importo")
+            continue
+        try:
+            importo = float(nuovo_budget.replace(",", "."))
+        except ValueError:
+            print("Importo non valido")
+            continue
+        if importo <= 0:
+            print("L'importo deve essere maggiore di zero")
+            continue
+        break
     nome_categoria = input("Immettere il nome della categoria: ").strip()
     id_categoria = conn.execute(f"SELECT Id FROM Categorie WHERE Categoria = '{nome_categoria}'").fetchone()
     if id_categoria is not None:
-        conn.execute(f"UPDATE Budget SET Spendibile = {nuovo_budget} WHERE Mese = '{mese_buget}' AND Anno = '{anno_budget}' AND Id_Categoria = {id_categoria[0]}")
+        conn.execute(f"UPDATE Budget SET Spendibile = {importo} WHERE Mese = '{mese_buget}' AND Anno = '{anno_budget}' AND Id_Categoria = {id_categoria[0]}")
         conn.commit()
     else : print("Categoria non esistente")
 
 
 def controllo_budget(conn):
-    budget_mesile = input("immetere il mese da controllare oppure inserire 'anno' per vederli mese per mese:")
+    while True:
+        budget_mesile = input("immetere il mese da controllare oppure inserire 'anno' per vederli mese per mese: ").strip()
+        if budget_mesile in ['01','02','03','04','05','06','07','08','09','10','11','12'] or budget_mesile == "anno":
+            break
+        print("Mese non valido. Inserire un valore tra 01 e 12 o 'anno'.")
     anno_controllo = input("Immettere l'anno da controllare (formato YYYY): ")
     if budget_mesile == "anno":
         buget_anno = conn.execute(f"SELECT b.Mese, b.Spendibile, c.Categoria FROM Budget b JOIN Categorie c ON b.Id_Categoria = c.Id WHERE b.Anno = '{anno_controllo}'").fetchall()
@@ -67,45 +115,64 @@ def controllo_budget(conn):
     else: print("Mese non valido")
 
 def controllo_spese(conn):
-    mese_spese = input("Immettere mese da controllare (formato MM): ")
+    while True:
+        mese_spese = input("Immettere mese da controllare (formato MM): ").strip()
+        if mese_spese in ['01','02','03','04','05','06','07','08','09','10','11','12']:
+            break
+        print("Mese non valido. Inserire un valore tra 01 e 12.")
     anno_spese = input("Immettere anno da controllare (formato YYYY): ")
     query_spese = conn.execute(f"SELECT s.data_, s.Importo, c.Categoria FROM Spese as s JOIN Categorie as c on c.Id = s.Id_Categoria WHERE strftime('%m', s.data_) = '{mese_spese}' AND strftime('%Y', s.data_) = '{anno_spese}'").fetchall()
     controllo_spese = query_spese
     for row in controllo_spese:
         print(f"Data: {row[0]}, Importo: {row[1]}, Categoria: {row[2]}")
 def aggiungi_spesa(conn):
-    data = input("Immettere la data della spesa: ")
-    if data == None:
-        print("Inserire una data(DD-MM-YYYY)")
-    elif data != None:    
+    while True:
+        data = input("Immettere la data della spesa: ").strip() 
+        if data == None:
+            print("Inserire una data(DD-MM-YYYY)")
+            continue           
         try:
-            datetime.datetime.strptime(data, "%d-%m-%Y")
+                datetime.datetime.strptime(data, "%d-%m-%Y")
+                break
         except ValueError:
-            print("Data non valida")
-    importo = input("Immettere l'importo della spesa(es 12392.00): ")
-    if importo == None:
-        print("Inserire un importo")    
-    elif importo != None:
+                print("Inserire una data con formato DD-MM-YYYY")
+                continue
+        
+    while True:
+        importo = input("Immettere l'importo della spesa(es 12392.00): ").strip()
+        if not importo:
+            print("Inserire un importo")
+            continue
         try:
-            float(importo)
+            float(importo.replace(",", "."))
         except ValueError:
             print("Importo non valido")
-    
-    categoria = input("Immettere la categoria della spesa: ")
-    if categoria == None:
-        print("Inserire una categoria") 
-    id_categoria = conn.execute(f"SELECT Id FROM Categorie WHERE Categoria = '{categoria}'").fetchone()
-    if id_categoria is not None:
-        data = datetime.datetime.strptime(data, "%d-%m-%Y").strftime("%Y-%m-%d")
-        conn.execute(f"INSERT INTO Spese (data_, Importo, Id_Categoria) VALUES ('{data}', {importo}, {id_categoria[0]})")
-        conn.commit()
-    else: print("Categoria non esistente")
+            continue
+        if float(importo.replace(",", ".")) <= 0:
+            print("L'importo deve essere maggiore di zero")
+            continue
+        break
+    while True:
+        categoria = input("Immettere la categoria della spesa: ").strip()
+        if not categoria:
+            print("Inserire una categoria")
+            continue
+        id_categoria = conn.execute(f"SELECT Id FROM Categorie WHERE Categoria = '{categoria}'").fetchone()
+        if id_categoria is not None:
+                data = datetime.datetime.strptime(data, "%d-%m-%Y").strftime("%Y-%m-%d")
+                importo_query = float(importo.replace(",", "."))
+                conn.execute(f"INSERT INTO Spese (data_, Importo, Id_Categoria) VALUES ('{data}', {importo_query}, {id_categoria[0]})")
+                conn.commit()
+                break
+        else: print("Categoria non esistente") 
+        continue
+        
 def status_budget(conn):
     controllo_data = input("Immettere il mese da controllare oppure se tutto l'anno immettere 'anno':")
     anno_controllo = input("Immettere l'anno da controllare (formato YYYY): ")
     if controllo_data == "anno":
-        query_anno = conn.execute(f"SELECT s.Importo, b.Spendibile, c.Categoria, b.Mese, ROUND((s.Importo / b.Spendibile) * 100,0) as Percentuale_Speso FROM Spese as s JOIN Budget as b on b.Id_Categoria = s.Id_Categoria JOIN Categorie as c on c.Id = s.Id_Categoria WHERE strftime('%Y', s.data_) = '{anno_controllo}' AND b.Anno = '{anno_controllo}'")
-        query_totale_anno = conn.execute(f"SELECT SUM(s.Importo) as Totale_Speso, SUM(b.Spendibile) as Totale_Sependibile, c.Categoria, ROUND((SUM(s.Importo) / SUM(b.Spendibile)) * 100,0) as Percentuale_Speso_Annua FROM Spese as s JOIN Budget as b on b.Id_Categoria = s.Id_Categoria JOIN Categorie as c on c.Id = s.Id_Categoria WHERE strftime('%Y', s.data_) = '{anno_controllo}' AND b.Anno = '{anno_controllo}'")
+        query_anno = conn.execute(f"SELECT s.Importo, b.Spendibile, c.Categoria, b.Mese, ROUND((s.Importo / b.Spendibile) * 100,0) as Percentuale_Speso FROM Spese as s JOIN Budget as b on b.Id_Categoria = s.Id_Categoria JOIN Categorie as c on c.Id = s.Id_Categoria WHERE strftime('%Y', s.data_) = '{anno_controllo}' AND b.Anno = '{anno_controllo}' AND b.Mese = strftime('%m', s.data_)")
+        query_totale_anno = conn.execute(f"SELECT SUM(s.Importo) as Totale_Speso, SUM(b.Spendibile) as Totale_Sependibile, c.Categoria, ROUND((SUM(s.Importo) / SUM(b.Spendibile)) * 100,0) as Percentuale_Speso_Annua FROM Spese as s JOIN Budget as b on b.Id_Categoria = s.Id_Categoria JOIN Categorie as c on c.Id = s.Id_Categoria WHERE strftime('%Y', s.data_) = '{anno_controllo}' AND b.Anno = '{anno_controllo}' AND b.Mese = strftime('%m', s.data_)")
         spese_anno = query_anno.fetchall()
         totale_anno = query_totale_anno.fetchone()
         for row in spese_anno:
@@ -113,8 +180,8 @@ def status_budget(conn):
         print(f"""Totale anno:
                   Spesa: {totale_anno[0]}, Budget: {totale_anno[1]}, Percentuale spesa: {totale_anno[3]}%""") 
     if controllo_data in ['01','02','03','04','05','06','07','08','09','10','11','12']:
-        query_spese_mese = conn.execute(f"SELECT s.Importo, b.Spendibile, c.Categoria, b.Mese, ROUND((s.Importo / b.Spendibile) * 100,0) as Percentuale_Speso FROM Spese as s JOIN Budget as b on b.Id_Categoria = s.Id_Categoria JOIN Categorie as c on c.Id = s.Id_Categoria WHERE strftime('%m', s.data_) = '{controllo_data}' AND strftime('%Y', s.data_) = '{anno_controllo}' AND b.Anno = '{anno_controllo}'")
-        query_totale_mese = conn.execute(f"SELECT SUM(s.Importo) as Totale_Speso, SUM(b.Spendibile) as Totale_Sependibile, c.Categoria, ROUND((SUM(s.Importo) / SUM(b.Spendibile)) * 100,0) as Percentuale_Speso_Annua FROM Spese as s JOIN Budget as b on b.Id_Categoria = s.Id_Categoria JOIN Categorie as c on c.Id = s.Id_Categoria WHERE strftime('%m', s.data_) = '{controllo_data}' AND strftime('%Y', s.data_) = '{anno_controllo}' AND b.Anno = '{anno_controllo}'")
+        query_spese_mese = conn.execute(f"SELECT s.Importo, b.Spendibile, c.Categoria, b.Mese, ROUND((s.Importo / b.Spendibile) * 100,0) as Percentuale_Speso FROM Spese as s JOIN Budget as b on b.Id_Categoria = s.Id_Categoria JOIN Categorie as c on c.Id = s.Id_Categoria WHERE strftime('%m', s.data_) = '{controllo_data}' AND strftime('%Y', s.data_) = '{anno_controllo}' AND b.Anno = '{anno_controllo}' AND b.Mese = strftime('%m', s.data_)")
+        query_totale_mese = conn.execute(f"SELECT SUM(s.Importo) as Totale_Speso, SUM(b.Spendibile) as Totale_Sependibile, c.Categoria, ROUND((SUM(s.Importo) / SUM(b.Spendibile)) * 100,0) as Percentuale_Speso_Annua FROM Spese as s JOIN Budget as b on b.Id_Categoria = s.Id_Categoria JOIN Categorie as c on c.Id = s.Id_Categoria WHERE strftime('%m', s.data_) = '{controllo_data}' AND strftime('%Y', s.data_) = '{anno_controllo}' AND b.Anno = '{anno_controllo}' AND b.Mese = strftime('%m', s.data_)")
         spese_mese = query_spese_mese.fetchall()
         totale_mese = query_totale_mese.fetchone()
         for row in spese_mese:
