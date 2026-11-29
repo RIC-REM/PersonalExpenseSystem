@@ -168,11 +168,15 @@ def aggiungi_spesa(conn):
         continue
         
 def status_budget(conn):
-    controllo_data = input("Immettere il mese da controllare oppure se tutto l'anno immettere 'anno':")
+    while True:
+        controllo_data = input("Immettere il mese da controllare oppure se tutto l'anno immettere 'anno':").strip()
+        if controllo_data in ['01','02','03','04','05','06','07','08','09','10','11','12'] or controllo_data == "anno":
+            break
+        print("Mese non valido. Inserire un valore tra 01 e 12 o 'anno'.")
     anno_controllo = input("Immettere l'anno da controllare (formato YYYY): ")
     if controllo_data == "anno":
-        query_anno = conn.execute(f"SELECT s.Importo, b.Spendibile, c.Categoria, b.Mese, ROUND((s.Importo / b.Spendibile) * 100,0) as Percentuale_Speso FROM Spese as s JOIN Budget as b on b.Id_Categoria = s.Id_Categoria JOIN Categorie as c on c.Id = s.Id_Categoria WHERE strftime('%Y', s.data_) = '{anno_controllo}' AND b.Anno = '{anno_controllo}' AND b.Mese = strftime('%m', s.data_)")
-        query_totale_anno = conn.execute(f"SELECT SUM(s.Importo) as Totale_Speso, SUM(b.Spendibile) as Totale_Sependibile, c.Categoria, ROUND((SUM(s.Importo) / SUM(b.Spendibile)) * 100,0) as Percentuale_Speso_Annua FROM Spese as s JOIN Budget as b on b.Id_Categoria = s.Id_Categoria JOIN Categorie as c on c.Id = s.Id_Categoria WHERE strftime('%Y', s.data_) = '{anno_controllo}' AND b.Anno = '{anno_controllo}' AND b.Mese = strftime('%m', s.data_)")
+        query_anno = conn.execute(f"SELECT spese_cat.Totale_Categoria, b.Spendibile, c.Categoria, b.Mese, ROUND((spese_cat.Totale_Categoria / b.Spendibile) * 100, 0) as Percentuale_Speso FROM Budget as b JOIN Categorie as c on c.Id = b.Id_Categoria JOIN (SELECT Id_Categoria, strftime('%m', data_) as Mese_Spesa, SUM(Importo) as Totale_Categoria FROM Spese WHERE strftime('%Y', data_) = '{anno_controllo}' GROUP BY Id_Categoria, strftime('%m', data_)) as spese_cat on spese_cat.Id_Categoria = b.Id_Categoria AND spese_cat.Mese_Spesa = b.Mese WHERE b.Anno = '{anno_controllo}'")
+        query_totale_anno = conn.execute(f"SELECT tot_spese.Totale_Speso, tot_budget.Totale_Spendibile, ROUND((tot_spese.Totale_Speso / tot_budget.Totale_Spendibile) * 100, 0) as Percentuale_Speso_Annua FROM (SELECT SUM(Importo) as Totale_Speso FROM Spese WHERE strftime('%Y', data_) = '{anno_controllo}') as tot_spese CROSS JOIN (SELECT SUM(Spendibile) as Totale_Spendibile FROM Budget WHERE Anno = '{anno_controllo}') as tot_budget")
         spese_anno = query_anno.fetchall()
         totale_anno = query_totale_anno.fetchone()
         for row in spese_anno:
@@ -180,8 +184,8 @@ def status_budget(conn):
         print(f"""Totale anno:
                   Spesa: {totale_anno[0]}, Budget: {totale_anno[1]}, Percentuale spesa: {totale_anno[3]}%""") 
     if controllo_data in ['01','02','03','04','05','06','07','08','09','10','11','12']:
-        query_spese_mese = conn.execute(f"SELECT s.Importo, b.Spendibile, c.Categoria, b.Mese, ROUND((s.Importo / b.Spendibile) * 100,0) as Percentuale_Speso FROM Spese as s JOIN Budget as b on b.Id_Categoria = s.Id_Categoria JOIN Categorie as c on c.Id = s.Id_Categoria WHERE strftime('%m', s.data_) = '{controllo_data}' AND strftime('%Y', s.data_) = '{anno_controllo}' AND b.Anno = '{anno_controllo}' AND b.Mese = strftime('%m', s.data_)")
-        query_totale_mese = conn.execute(f"SELECT SUM(s.Importo) as Totale_Speso, SUM(b.Spendibile) as Totale_Sependibile, c.Categoria, ROUND((SUM(s.Importo) / SUM(b.Spendibile)) * 100,0) as Percentuale_Speso_Annua FROM Spese as s JOIN Budget as b on b.Id_Categoria = s.Id_Categoria JOIN Categorie as c on c.Id = s.Id_Categoria WHERE strftime('%m', s.data_) = '{controllo_data}' AND strftime('%Y', s.data_) = '{anno_controllo}' AND b.Anno = '{anno_controllo}' AND b.Mese = strftime('%m', s.data_)")
+        query_spese_mese = conn.execute(f"SELECT spese_cat.Totale_Categoria, b.Spendibile, c.Categoria, b.Mese, ROUND((spese_cat.Totale_Categoria / b.Spendibile) * 100, 0) as Percentuale_Speso FROM Budget as b JOIN Categorie as c on c.Id = b.Id_Categoria JOIN (SELECT Id_Categoria, SUM(Importo) as Totale_Categoria FROM Spese WHERE strftime('%m', data_) = '{controllo_data}' AND strftime('%Y', data_) = '{anno_controllo}' GROUP BY Id_Categoria) as spese_cat on spese_cat.Id_Categoria = b.Id_Categoria WHERE b.Mese = '{controllo_data}' AND b.Anno = '{anno_controllo}'")
+        query_totale_mese = conn.execute(f"SELECT tot_spese.Totale_Speso, tot_budget.Totale_Spendibile, ROUND((tot_spese.Totale_Speso / tot_budget.Totale_Spendibile) * 100, 0) as Percentuale_Speso_Mese FROM (SELECT SUM(Importo) as Totale_Speso FROM Spese WHERE strftime('%m', data_) = '{controllo_data}' AND strftime('%Y', data_) = '{anno_controllo}') as tot_spese CROSS JOIN (SELECT SUM(Spendibile) as Totale_Spendibile FROM Budget WHERE Mese = '{controllo_data}' AND Anno = '{anno_controllo}') as tot_budget")
         spese_mese = query_spese_mese.fetchall()
         totale_mese = query_totale_mese.fetchone()
         for row in spese_mese:
