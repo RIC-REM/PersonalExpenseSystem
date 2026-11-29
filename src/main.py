@@ -182,7 +182,7 @@ def status_budget(conn):
         for row in spese_anno:
             print(f"Mese: {row[3]}, Categoria: {row[2]}, Spesa: {row[0]}, Budget: {row[1]}, Percentuale spesa: {row[4]}%")  
         print(f"""Totale anno:
-                  Spesa: {totale_anno[0]}, Budget: {totale_anno[1]}, Percentuale spesa: {totale_anno[3]}%""") 
+                  Spesa: {totale_anno[0]}, Budget: {totale_anno[1]}, Percentuale spesa: {totale_anno[2]}%""") 
     if controllo_data in ['01','02','03','04','05','06','07','08','09','10','11','12']:
         query_spese_mese = conn.execute(f"SELECT spese_cat.Totale_Categoria, b.Spendibile, c.Categoria, b.Mese, ROUND((spese_cat.Totale_Categoria / b.Spendibile) * 100, 0) as Percentuale_Speso FROM Budget as b JOIN Categorie as c on c.Id = b.Id_Categoria JOIN (SELECT Id_Categoria, SUM(Importo) as Totale_Categoria FROM Spese WHERE strftime('%m', data_) = '{controllo_data}' AND strftime('%Y', data_) = '{anno_controllo}' GROUP BY Id_Categoria) as spese_cat on spese_cat.Id_Categoria = b.Id_Categoria WHERE b.Mese = '{controllo_data}' AND b.Anno = '{anno_controllo}'")
         query_totale_mese = conn.execute(f"SELECT tot_spese.Totale_Speso, tot_budget.Totale_Spendibile, ROUND((tot_spese.Totale_Speso / tot_budget.Totale_Spendibile) * 100, 0) as Percentuale_Speso_Mese FROM (SELECT SUM(Importo) as Totale_Speso FROM Spese WHERE strftime('%m', data_) = '{controllo_data}' AND strftime('%Y', data_) = '{anno_controllo}') as tot_spese CROSS JOIN (SELECT SUM(Spendibile) as Totale_Spendibile FROM Budget WHERE Mese = '{controllo_data}' AND Anno = '{anno_controllo}') as tot_budget")
@@ -191,7 +191,7 @@ def status_budget(conn):
         for row in spese_mese:
             print(f"Mese: {row[3]}, Categoria: {row[2]}, Spesa: {row[0]}, Budget: {row[1]}, Percentuale spesa: {row[4]}%")  
         print(f"""Totale mese:
-                  Spesa: {totale_mese[0]}, Budget: {totale_mese[1]}, Percentuale spesa: {totale_mese[3]}%""")
+                  Spesa: {totale_mese[0]}, Budget: {totale_mese[1]}, Percentuale spesa: {totale_mese[2]}%""")
 
 
 
